@@ -578,12 +578,7 @@ public class MTEVendingMachine extends MTEMultiBlockBase
     @Override
     public void onPostTick(IGregTechTileEntity aBaseMetaTileEntity, long aTimer) {
         super.onPostTick(aBaseMetaTileEntity, aTimer);
-        if (aBaseMetaTileEntity.isClientSide()) {
-            if (!aBaseMetaTileEntity.isActive()) {
-                OverlayHelper.clearVMOverlay(overlayTickets);
-            }
-            return;
-        } else if (--this.mUpdate == 0) {
+        if (--this.mUpdate == 0) {
             this.mMachine = checkMachine(aBaseMetaTileEntity, null);
             this.mUpdate = STRUCTURE_CHECK_TICKS;
         }
