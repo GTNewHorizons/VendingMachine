@@ -127,7 +127,7 @@ public class MTEVendingMachine extends MTEMultiBlockBase
 
     private MultiblockTooltipBuilder tooltipBuilder;
 
-    public int mUpdate = STRUCTURE_CHECK_TICKS;
+    public int mUpdate = 1;
 
     private final boolean mIsAnimated;
 
