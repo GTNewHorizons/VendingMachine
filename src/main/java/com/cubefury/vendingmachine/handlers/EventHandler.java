@@ -128,7 +128,8 @@ public class EventHandler {
     }
 
     private static void terminateVendingSession(@Nonnull EntityPlayer player) {
-        if (VendingMachine.proxy.isClient()) {
+        // Not proxy.isClient(): that is true for the integrated server too, which skipped this in singleplayer/LAN
+        if (player.worldObj.isRemote) {
             return;
         }
         if (

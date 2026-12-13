@@ -43,6 +43,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.input.Keyboard;
 
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularContainer;
 import com.cleanroommc.modularui.utils.item.ItemStackHandler;
 import com.cubefury.vendingmachine.VMConfig;
 import com.cubefury.vendingmachine.VendingMachine;
@@ -783,7 +785,22 @@ public class MTEVendingMachine extends MTEMultiBlockBase
     }
 
     private boolean canUse(EntityPlayer aPlayer) {
-        return this.currentUser == null || this.currentUser == aPlayer;
+        if (this.currentUser == null || this.currentUser == aPlayer) {
+            return true;
+        }
+        // Drop a stale lock: the holder can be gone without having released it, e.g. after dying with the GUI open,
+        // since respawning replaces the player entity before the client's GUI dispose sends its reset packet.
+        if (this.currentUser.isDead || !isViewing(this.currentUser)) {
+            this.currentUser = null;
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isViewing(EntityPlayer player) {
+        return player.openContainer instanceof ModularContainer container
+            && container.getGuiData() instanceof PosGuiData guiData
+            && guiData.getTileEntity() == getBaseMetaTileEntity();
     }
 
     public EntityPlayer getCurrentUser() {
