@@ -7,6 +7,7 @@ import net.minecraft.command.ServerCommandManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
 
+import com.cubefury.vendingmachine.blocks.MTEVendingMachine;
 import com.cubefury.vendingmachine.command.CommandVending;
 import com.cubefury.vendingmachine.handlers.EventHandler;
 import com.cubefury.vendingmachine.handlers.SaveLoadHandler;
@@ -46,6 +47,7 @@ public class CommonProxy {
         manager.registerCommand(new CommandVending());
 
         SaveLoadHandler.INSTANCE.init(server);
+        MTEVendingMachine.resetActiveSessions();
         this.taskScheduler = new ServerTaskScheduler(Thread.currentThread());
         FMLCommonHandler.instance()
             .bus()
