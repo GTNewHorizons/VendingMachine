@@ -127,7 +127,7 @@ public class MTEVendingMachine extends MTEMultiBlockBase
 
     private MultiblockTooltipBuilder tooltipBuilder;
 
-    public int mUpdate = 0;
+    public int mUpdate = 1;
 
     private final boolean mIsAnimated;
 
@@ -408,17 +408,20 @@ public class MTEVendingMachine extends MTEMultiBlockBase
         if (tile == null || tile.isServerSide()) return;
 
         IIconContainer[] vmTextures;
-        if (getBaseMetaTileEntity().isActive() && usingAnimations()) vmTextures = VM_OVERLAY_ACTIVE;
-        else vmTextures = VM_OVERLAY;
+        if (getBaseMetaTileEntity().isActive()) {
+            vmTextures = usingAnimations() ? VM_OVERLAY_ACTIVE : VM_OVERLAY;
+            OverlayHelper.setVMOverlay(
+                tile.getWorld(),
+                tile.getXCoord(),
+                tile.getYCoord(),
+                tile.getZCoord(),
+                getExtendedFacing(),
+                vmTextures,
+                overlayTickets);
+        } else {
+            OverlayHelper.clearVMOverlay(overlayTickets);
+        }
 
-        OverlayHelper.setVMOverlay(
-            tile.getWorld(),
-            tile.getXCoord(),
-            tile.getYCoord(),
-            tile.getZCoord(),
-            getExtendedFacing(),
-            vmTextures,
-            overlayTickets);
     }
 
     @Override
@@ -574,13 +577,10 @@ public class MTEVendingMachine extends MTEMultiBlockBase
 
     @Override
     public void onPostTick(IGregTechTileEntity aBaseMetaTileEntity, long aTimer) {
-        if (aBaseMetaTileEntity.isClientSide()) {
-            if (!aBaseMetaTileEntity.isActive()) {
-                OverlayHelper.clearVMOverlay(overlayTickets);
-            }
-            return;
-        } else if (this.mUpdate++ % STRUCTURE_CHECK_TICKS == 0) {
+        super.onPostTick(aBaseMetaTileEntity, aTimer);
+        if (--this.mUpdate == 0) {
             this.mMachine = checkMachine(aBaseMetaTileEntity, null);
+            this.mUpdate = STRUCTURE_CHECK_TICKS;
         }
         aBaseMetaTileEntity.setActive(this.mMachine);
         if (!this.mMachine) return;
