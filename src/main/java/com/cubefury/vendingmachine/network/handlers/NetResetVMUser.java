@@ -2,20 +2,12 @@ package com.cubefury.vendingmachine.network.handlers;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.common.DimensionManager;
 
-import com.cubefury.vendingmachine.VendingMachine;
 import com.cubefury.vendingmachine.api.network.UnserializedPacket;
 import com.cubefury.vendingmachine.blocks.MTEVendingMachine;
 import com.cubefury.vendingmachine.network.PacketSender;
 import com.cubefury.vendingmachine.network.PacketTypeRegistry;
-import com.cubefury.vendingmachine.storage.NameCache;
-import com.cubefury.vendingmachine.trade.TradeManager;
-
-import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 
 public class NetResetVMUser {
 
@@ -25,28 +17,11 @@ public class NetResetVMUser {
         PacketTypeRegistry.INSTANCE.registerServerHandler(ID_NAME, NetResetVMUser::onServer);
     }
 
-    public static void sendReset(MTEVendingMachine base) {
-        IGregTechTileEntity baseTile = base.getBaseMetaTileEntity();
-        if (baseTile == null) {
-            VendingMachine.LOG.warn("attempting to reset user for null base MTE");
-            return;
-        }
-        NBTTagCompound payload = new NBTTagCompound();
-        payload.setInteger("dim", baseTile.getWorld().provider.dimensionId);
-        payload.setInteger("x", baseTile.getXCoord());
-        payload.setInteger("y", baseTile.getYCoord());
-        payload.setInteger("z", baseTile.getZCoord());
-        PacketSender.INSTANCE.sendToServer(new UnserializedPacket(ID_NAME, payload));
+    public static void sendReset() {
+        PacketSender.INSTANCE.sendToServer(new UnserializedPacket(ID_NAME, new NBTTagCompound()));
     }
 
     public static void onServer(NBTTagCompound tag, EntityPlayerMP player) {
-        World world = DimensionManager.getWorld(tag.getInteger("dim"));
-        TileEntity te = world.getTileEntity(tag.getInteger("x"), tag.getInteger("y"), tag.getInteger("z"));
-        if (
-            te instanceof IGregTechTileEntity gte && gte.getMetaTileEntity() instanceof MTEVendingMachine vendingMachine
-        ) {
-            vendingMachine.resetCurrentUser(player);
-        }
-        TradeManager.INSTANCE.saveTeamData(NameCache.INSTANCE.getUUIDFromPlayer(player));
+        MTEVendingMachine.endSession(player);
     }
 }
