@@ -10,8 +10,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularContainer;
 import com.cubefury.vendingmachine.VMConfig;
 import com.cubefury.vendingmachine.VendingMachine;
 import com.cubefury.vendingmachine.blocks.MTEVendingMachine;
@@ -29,7 +27,6 @@ import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
-import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 
 public class EventHandler {
 
@@ -81,13 +78,13 @@ public class EventHandler {
 
     @SubscribeEvent
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        terminateVendingSession(event.player);
+        MTEVendingMachine.endSession(event.player);
     }
 
     @SubscribeEvent
     public void onPlayerDeath(LivingDeathEvent event) {
         if (event.entityLiving instanceof EntityPlayer player) {
-            terminateVendingSession(player);
+            MTEVendingMachine.endSession(player);
         }
     }
 
@@ -125,23 +122,6 @@ public class EventHandler {
         }
 
         TradeManager.INSTANCE.sendTradeNotifications(player);
-    }
-
-    private static void terminateVendingSession(@Nonnull EntityPlayer player) {
-        if (VendingMachine.proxy.isClient()) {
-            return;
-        }
-        if (
-            player.openContainer instanceof ModularContainer container
-                && container.getGuiData() instanceof PosGuiData guiData
-                && guiData.getTileEntity() instanceof IGregTechTileEntity gte
-                && gte.getMetaTileEntity() instanceof MTEVendingMachine vm
-        ) {
-            VendingMachine.LOG.info("Force terminating VM session for {}", player);
-            vm.resetCurrentUser(player);
-            UUID playerId = NameCache.INSTANCE.getUUIDFromPlayer(player);
-            TradeManager.INSTANCE.saveTeamData(playerId);
-        }
     }
 
 }

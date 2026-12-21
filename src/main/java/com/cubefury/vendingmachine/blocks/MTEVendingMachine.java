@@ -62,6 +62,8 @@ import com.cubefury.vendingmachine.trade.TradeRequest;
 import com.cubefury.vendingmachine.util.BigItemStack;
 import com.cubefury.vendingmachine.util.OverlayHelper;
 import com.cubefury.vendingmachine.util.Wallet;
+import com.google.common.collect.BiMap;
+import com.google.common.collect.HashBiMap;
 import com.gtnewhorizon.structurelib.StructureLibAPI;
 import com.gtnewhorizon.structurelib.alignment.IAlignment;
 import com.gtnewhorizon.structurelib.alignment.IAlignmentLimits;
@@ -143,7 +145,7 @@ public class MTEVendingMachine extends MTEMultiBlockBase
 
     private Map<BigItemStack, Integer> inputSlotCache = new HashMap<>();
 
-    private EntityPlayer currentUser = null;
+    private static final BiMap<EntityPlayer, MTEVendingMachine> activeSessions = HashBiMap.create();
 
     public MTEVendingMachine(final int aID, final String aName, final String aNameRegional) {
         super(aID, aName, aNameRegional);
@@ -586,8 +588,10 @@ public class MTEVendingMachine extends MTEMultiBlockBase
         if (!this.mMachine) return;
         dispenseItems();
         if (
-            this.currentUser != null && (this.syncTrades
-                || this.ticksSinceTradeUpdate++ >= VMConfig.vendingMachineSettings.gui_refresh_interval)
+            activeSessions.inverse()
+                .get(this) != null
+                && (this.syncTrades
+                    || this.ticksSinceTradeUpdate++ >= VMConfig.vendingMachineSettings.gui_refresh_interval)
         ) {
             if (uplinkHatch != null) uplinkHatch.setRefreshCache();
 
@@ -598,10 +602,12 @@ public class MTEVendingMachine extends MTEMultiBlockBase
 
     public void sendTradeUpdate() {
         this.ticksSinceTradeUpdate = 0;
-        if (this.currentUser == null) {
+        EntityPlayer currentUser = activeSessions.inverse()
+            .get(this);
+        if (currentUser == null) {
             return;
         }
-        NetTradeDisplaySync.syncTradesToClient((EntityPlayerMP) this.currentUser, this);
+        NetTradeDisplaySync.syncTradesToClient((EntityPlayerMP) currentUser, this);
     }
 
     private static boolean matchOreDict(ItemStack stack, @Nonnull String oreDict) {
@@ -772,7 +778,7 @@ public class MTEVendingMachine extends MTEMultiBlockBase
             return true;
         }
         if (canUse(aPlayer)) {
-            this.currentUser = aPlayer;
+            this.addSession(aPlayer);
             // force trade state update now
             this.ticksSinceTradeUpdate = VMConfig.vendingMachineSettings.gui_refresh_interval;
             openGui(aPlayer);
@@ -783,17 +789,18 @@ public class MTEVendingMachine extends MTEMultiBlockBase
     }
 
     private boolean canUse(EntityPlayer aPlayer) {
-        return this.currentUser == null || this.currentUser == aPlayer;
+        return activeSessions.inverse()
+            .get(this) == null || activeSessions.get(aPlayer) == this;
     }
 
     public EntityPlayer getCurrentUser() {
-        return this.currentUser;
+        return activeSessions.inverse()
+            .get(this);
     }
 
     public void resetCurrentUser(EntityPlayer aPlayer) {
-        if (this.currentUser == aPlayer) {
-            this.currentUser = null;
-        }
+        activeSessions.inverse()
+            .remove(this);
     }
 
     /**
@@ -883,5 +890,35 @@ public class MTEVendingMachine extends MTEMultiBlockBase
         } else {
             outputItems.setStackInSlot(aIndex - INPUT_SLOTS, aStack);
         }
+    }
+
+    private boolean isTileEntityOnClientSide() {
+        IGregTechTileEntity base = this.getBaseMetaTileEntity();
+        return base != null && base.isClientSide();
+    }
+
+    public static void resetActiveSessions() {
+        activeSessions.clear();
+    }
+
+    private void addSession(EntityPlayer aPlayer) {
+        if (this.isTileEntityOnClientSide()) return;
+        activeSessions.forcePut(aPlayer, this);
+    }
+
+    public static void endSession(@Nonnull EntityPlayer aPlayer) {
+        MTEVendingMachine vm = activeSessions.get(aPlayer);
+        if (vm.isTileEntityOnClientSide()) return;
+
+        activeSessions.remove(aPlayer);
+        TradeManager.INSTANCE.saveTeamData(NameCache.INSTANCE.getUUIDFromPlayer(aPlayer));
+    }
+
+    public static void endSession(@Nonnull MTEVendingMachine vm) {
+        if (vm.isTileEntityOnClientSide()) return;
+        UUID playerId = NameCache.INSTANCE.getUUIDFromPlayer(
+            activeSessions.inverse()
+                .remove(vm));
+        TradeManager.INSTANCE.saveTeamData(playerId);
     }
 }
