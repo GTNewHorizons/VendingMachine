@@ -43,6 +43,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.input.Keyboard;
 
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularContainer;
 import com.cleanroommc.modularui.utils.item.ItemStackHandler;
 import com.cubefury.vendingmachine.VMConfig;
 import com.cubefury.vendingmachine.VendingMachine;
@@ -135,7 +137,7 @@ public class MTEVendingMachine extends MTEMultiBlockBase
     public final ItemStackHandler outputItems = new ItemStackHandler(OUTPUT_SLOTS);
     private final Queue<ItemStack> outputBuffer = new ConcurrentLinkedQueue<>();
 
-    public final Queue<TradeRequest> pendingTrades = new LinkedBlockingQueue<>();
+    public final Queue<TradeRequest> pendingTrades = new LinkedBlockingQueue<>(64);
     private boolean newBufferedOutputs = false;
     private int ticksSinceOutput = 0;
     private int ticksSinceTradeUpdate = 0;
@@ -170,17 +172,25 @@ public class MTEVendingMachine extends MTEMultiBlockBase
         if (baseTile == null || !baseTile.isActive()) {
             return;
         }
-        NetTradeRequestSync.sendTradeRequest(
-            trade,
-            baseTile.getWorld(),
-            baseTile.getXCoord(),
-            baseTile.getYCoord(),
-            baseTile.getZCoord(),
-            walletMode);
+        NetTradeRequestSync.sendTradeRequest(trade, walletMode);
     }
 
     public void addTradeRequest(TradeRequest trade) {
-        this.pendingTrades.add(trade);
+        this.pendingTrades.offer(trade);
+    }
+
+    /** The machine the player is using, or null if they don't have one open. */
+    public static @Nullable MTEVendingMachine getOpenMachine(EntityPlayer player) {
+        if (
+            player.openContainer instanceof ModularContainer container && container.canInteractWith(player)
+                && container.getGuiData() instanceof PosGuiData guiData
+                && guiData.getTileEntity() instanceof IGregTechTileEntity gte
+                && gte.getMetaTileEntity() instanceof MTEVendingMachine machine
+                && machine.getCurrentUser() == player
+        ) {
+            return machine;
+        }
+        return null;
     }
 
     public void dispenseItems() {
@@ -267,6 +277,10 @@ public class MTEVendingMachine extends MTEMultiBlockBase
         UUID playerId = tradeRequest.player.getUniqueID();
         TradeGroup tg = TradeDatabase.INSTANCE.getTradeGroupFromId(tradeRequest.tradeGroup);
         if (!TradeManager.INSTANCE.canExecuteTrade(playerId, tg)) return false;
+        if (
+            tradeRequest.tradeGroupOrder < 0 || tradeRequest.tradeGroupOrder >= tg.getTrades()
+                .size()
+        ) return false;
 
         Trade trade = tg.getTrades()
             .get(tradeRequest.tradeGroupOrder);
@@ -578,6 +592,13 @@ public class MTEVendingMachine extends MTEMultiBlockBase
     @Override
     public void onPostTick(IGregTechTileEntity aBaseMetaTileEntity, long aTimer) {
         super.onPostTick(aBaseMetaTileEntity, aTimer);
+        // Free the machine once its user is gone or no longer has it open
+        if (this.currentUser != null && (this.currentUser.isDead || getOpenMachine(this.currentUser) != this)) {
+            if (aBaseMetaTileEntity.isServerSide()) {
+                TradeManager.INSTANCE.saveTeamData(NameCache.INSTANCE.getUUIDFromPlayer(this.currentUser));
+            }
+            this.currentUser = null;
+        }
         if (--this.mUpdate == 0) {
             this.mMachine = checkMachine(aBaseMetaTileEntity, null);
             this.mUpdate = STRUCTURE_CHECK_TICKS;

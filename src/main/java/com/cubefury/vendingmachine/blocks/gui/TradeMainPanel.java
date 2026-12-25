@@ -22,7 +22,6 @@ import com.cleanroommc.modularui.screen.ModularScreen;
 import com.cleanroommc.modularui.value.sync.EnumSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cubefury.vendingmachine.VMConfig;
-import com.cubefury.vendingmachine.network.handlers.NetResetVMUser;
 import com.cubefury.vendingmachine.trade.FavouritesTracker;
 import com.cubefury.vendingmachine.trade.TradeCategory;
 import com.cubefury.vendingmachine.trade.TradeDatabase;
@@ -265,15 +264,6 @@ public class TradeMainPanel extends ModularPanel {
 
     public void forceGuiRefresh() {
         MTEVendingMachineGui.setForceRefresh();
-    }
-
-    @Override
-    public void dispose() {
-        this.gui.getBase()
-            .resetCurrentUser(this.player);
-        // We have to sync reset use manually since dispose() is only run client-side
-        NetResetVMUser.sendReset(this.gui.getBase());
-        super.dispose();
     }
 
     @Override
