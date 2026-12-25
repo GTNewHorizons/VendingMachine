@@ -3,7 +3,6 @@ package com.cubefury.vendingmachine.network.handlers;
 import java.util.UUID;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -27,27 +26,15 @@ public class NetBulkSync {
     private static final ResourceLocation ID_NAME = new ResourceLocation("vendingmachine:bulk_sync");
 
     public static void registerHandler() {
-        PacketTypeRegistry.INSTANCE.registerServerHandler(ID_NAME, NetBulkSync::onServer);
-
         if (VendingMachine.proxy.isClient()) {
             PacketTypeRegistry.INSTANCE.registerClientHandler(ID_NAME, NetBulkSync::onClient);
         }
     }
 
-    public static void sendReset(@Nullable EntityPlayerMP player, boolean reset, boolean respond) {
-        NBTTagCompound payload = new NBTTagCompound();
-        payload.setBoolean("reset", reset);
-        payload.setBoolean("respond", respond);
-
-        if (player == null) // Don't use this on a large server unless absolutely necessary!
-        {
-            PacketSender.INSTANCE.sendToAll(new UnserializedPacket(ID_NAME, payload));
-        } else {
-            PacketSender.INSTANCE.sendToPlayers(new UnserializedPacket(ID_NAME, payload), player);
-        }
-    }
-
     public static void sendSync(@Nonnull EntityPlayerMP player) {
+        // The client drops what it still has from another server first
+        PacketSender.INSTANCE.sendToPlayers(new UnserializedPacket(ID_NAME, new NBTTagCompound()), player);
+
         NameCache.INSTANCE.updateName(player);
         MinecraftForge.EVENT_BUS.post(new MarkDirtyNamesEvent());
 
@@ -57,22 +44,14 @@ public class NetBulkSync {
         NetTradeDbSync.sendDatabase(player, false);
     }
 
-    private static void onServer(NBTTagCompound tag, EntityPlayerMP player) {
-        sendSync(player);
-    }
-
     @SideOnly(Side.CLIENT)
     private static void onClient(NBTTagCompound message) {
         if (
-            message.getBoolean("reset") && !Minecraft.getMinecraft()
+            !Minecraft.getMinecraft()
                 .isIntegratedServerRunning()
         ) {
             // Only run this if it is a MP client connecting to a server
             SaveLoadHandler.INSTANCE.unloadAll();
-        }
-
-        if (message.getBoolean("respond")) {
-            PacketSender.INSTANCE.sendToServer(new UnserializedPacket(ID_NAME, new NBTTagCompound()));
         }
     }
 }

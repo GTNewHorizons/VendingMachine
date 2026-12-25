@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 
 import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagByteArray;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
@@ -33,6 +34,8 @@ public final class PacketAssembly {
     // private int id = 0;
 
     private static final int bufSize = 20480; // 20KB
+    private static final int maxClientSize = 1 << 20; // 1MB
+    private static final long maxClientNbt = 2097152L; // Same as vanilla
 
     public List<NBTTagCompound> splitPacket(NBTTagCompound tags) {
         try {
@@ -76,6 +79,11 @@ public final class PacketAssembly {
         boolean end = tags.getBoolean("end");
         byte[] data = tags.getByteArray("data");
 
+        if (size < 0 || index < 0 || data.length > size - index || owner != null && size > maxClientSize) {
+            clearBuffer(owner);
+            return null;
+        }
+
         byte[] tmp = getBuffer(owner);
 
         if (tmp == null) {
@@ -101,7 +109,9 @@ public final class PacketAssembly {
             try {
                 DataInputStream dis = new DataInputStream(
                     new BufferedInputStream(new GZIPInputStream(new ByteArrayInputStream(tmp))));
-                NBTTagCompound tag = CompressedStreamTools.read(dis);
+                NBTTagCompound tag = CompressedStreamTools.func_152456_a(
+                    dis,
+                    owner == null ? NBTSizeTracker.field_152451_a : new NBTSizeTracker(maxClientNbt));
                 dis.close();
                 return tag;
             } catch (Exception e) {
