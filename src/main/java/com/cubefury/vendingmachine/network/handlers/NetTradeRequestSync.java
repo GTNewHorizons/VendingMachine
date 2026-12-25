@@ -2,10 +2,7 @@ package com.cubefury.vendingmachine.network.handlers;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.common.DimensionManager;
 
 import com.cubefury.vendingmachine.VendingMachine;
 import com.cubefury.vendingmachine.api.network.UnserializedPacket;
@@ -20,7 +17,6 @@ import com.cubefury.vendingmachine.util.NBTConverter;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 
 public class NetTradeRequestSync {
 
@@ -34,15 +30,10 @@ public class NetTradeRequestSync {
         }
     }
 
-    public static void sendTradeRequest(TradeItemDisplay trade, World world, int x, int y, int z,
-        WalletMode walletMode) {
+    public static void sendTradeRequest(TradeItemDisplay trade, WalletMode walletMode) {
         NBTTagCompound payload = new NBTTagCompound();
         NBTConverter.UuidValueType.TRADEGROUP.writeId(trade.tgID, payload);
         payload.setInteger("tradeGroupOrder", trade.tradeGroupOrder);
-        payload.setInteger("dim", world.provider.dimensionId);
-        payload.setInteger("x", x);
-        payload.setInteger("y", y);
-        payload.setInteger("z", z);
         payload.setByte("wallet", (byte) walletMode.ordinal());
         PacketSender.INSTANCE.sendToServer(new UnserializedPacket(ID_NAME, payload));
     }
@@ -52,11 +43,8 @@ public class NetTradeRequestSync {
     }
 
     public static void onServer(NBTTagCompound tag, EntityPlayerMP player) {
-        World world = DimensionManager.getWorld(tag.getInteger("dim"));
-        TileEntity te = world.getTileEntity(tag.getInteger("x"), tag.getInteger("y"), tag.getInteger("z"));
-        if (
-            te instanceof IGregTechTileEntity gte && gte.getMetaTileEntity() instanceof MTEVendingMachine vendingMachine
-        ) {
+        MTEVendingMachine vendingMachine = MTEVendingMachine.getOpenMachine(player);
+        if (vendingMachine != null) {
             vendingMachine.addTradeRequest(
                 new TradeRequest(
                     player,

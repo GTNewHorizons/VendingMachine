@@ -17,6 +17,7 @@ import com.cubefury.vendingmachine.VendingMachine;
 import com.cubefury.vendingmachine.blocks.MTEVendingMachine;
 import com.cubefury.vendingmachine.events.MarkDirtyDbEvent;
 import com.cubefury.vendingmachine.events.MarkDirtyNamesEvent;
+import com.cubefury.vendingmachine.network.PacketAssembly;
 import com.cubefury.vendingmachine.network.handlers.NetBulkSync;
 import com.cubefury.vendingmachine.network.handlers.NetTradeDbSync;
 import com.cubefury.vendingmachine.storage.NameCache;
@@ -77,6 +78,11 @@ public class EventHandler {
             }
         }
 
+    }
+
+    @SubscribeEvent
+    public void clearPackets(PlayerEvent.PlayerLoggedOutEvent event) {
+        PacketAssembly.INSTANCE.clearBuffer(NameCache.INSTANCE.getUUIDFromPlayer(event.player));
     }
 
     @SubscribeEvent

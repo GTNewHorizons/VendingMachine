@@ -15,7 +15,6 @@ import com.cubefury.vendingmachine.api.network.IPacketRegistry;
 import com.cubefury.vendingmachine.network.handlers.NetBulkSync;
 import com.cubefury.vendingmachine.network.handlers.NetCoinDeposit;
 import com.cubefury.vendingmachine.network.handlers.NetNameSync;
-import com.cubefury.vendingmachine.network.handlers.NetResetVMUser;
 import com.cubefury.vendingmachine.network.handlers.NetSatisfiedQuestSync;
 import com.cubefury.vendingmachine.network.handlers.NetTradeDbSync;
 import com.cubefury.vendingmachine.network.handlers.NetTradeDisplaySync;
@@ -36,7 +35,6 @@ public class PacketTypeRegistry implements IPacketRegistry {
         NetSatisfiedQuestSync.registerHandler();
         NetNameSync.registerHandler();
         NetBulkSync.registerHandler();
-        NetResetVMUser.registerHandler();
         NetTradeNotification.registerHandler();
         NetCoinDeposit.registerHandler();
     }
