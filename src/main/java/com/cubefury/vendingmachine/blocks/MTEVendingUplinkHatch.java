@@ -263,11 +263,7 @@ public class MTEVendingUplinkHatch extends MTEHatch implements IGridProxyable, I
     public void injectItems(List<IAEItemStack> stackList) {
         stackList.forEach(stack -> {
             for (IAEItemStack existing : pendingItemInject) {
-                if (
-                    existing.getItem()
-                        .equals(stack.getItem())
-                        && ItemStack.areItemStackTagsEqual(existing.getItemStack(), stack.getItemStack())
-                ) {
+                if (existing.isSameType(stack)) {
                     existing.setStackSize(existing.getStackSize() + stack.getStackSize());
                     return;
                 }
