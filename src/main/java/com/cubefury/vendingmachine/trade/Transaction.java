@@ -101,10 +101,7 @@ public class Transaction {
             simulate ? ignoreSimulatedPull -> {} : aePulledStack -> {
                 if (aePulledStack == null) return;
                 for (IAEItemStack existingStack : this.pulledStacks) {
-                    if (
-                        existingStack.getItem()
-                            .equals(aePulledStack.getItem())
-                    ) {
+                    if (existingStack.isSameType(aePulledStack)) {
                         existingStack.setStackSize(existingStack.getStackSize() + aePulledStack.getStackSize());
                         return;
                     }
