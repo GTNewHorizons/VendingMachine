@@ -2,6 +2,8 @@
 
 This mod adds a vending machine, unlocking trades based on questbook data. If you have AE2 installed, it will also add an AE2 vending terminal, which will allow you perform trades directly with items from your ME system.
 
+Coins may be shared with team members who are in the same GTNHLib team.
+
 ### Structure
 
 ![img.png](img.png)
@@ -23,10 +25,6 @@ If your command still refuses to run, ensure your OP permission level in server.
 |**Reload database** | `/vending reload database` |
 |**Reload trade state**| `/vending reload tradestate [player]` |
 
-## Current Status
-
-Alpha Testing
-
 ## For Non-GTNH Modpacks
 
 This can be used as a standalone mod with several dependencies. The vending machine block and ME Vending Uplink do not come with default recipes.
@@ -36,6 +34,7 @@ This can be used as a standalone mod with several dependencies. The vending mach
 - ModularUI 2
 - NotEnoughItems
 - Applied Energistics 2
+- GTNHLib
 
 ### Optional Dependencies:
 - BetterQuesting
