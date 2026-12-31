@@ -409,7 +409,11 @@ public class MTEVendingMachineGui extends MTEMultiBlockBaseGui<MTEVendingMachine
 
     // Eject code is in GUI instead of MTE since the syncers are per-gui instance
     private void doEjectCoin(CurrencyType type) {
-        if (this.guiData.isClient() || !this.base.getActive()) {
+        if (this.guiData.isClient()) {
+            return;
+        }
+        if (!this.base.getActive() || !this.base.isUsedBy(this.guiData.getPlayer())) {
+            this.ejectSingleCoin.put(type, false);
             return;
         }
         UUID playerId = NameCache.INSTANCE.getUUIDFromPlayer(base.getCurrentUser());
@@ -430,7 +434,7 @@ public class MTEVendingMachineGui extends MTEMultiBlockBaseGui<MTEVendingMachine
             return;
         }
 
-        if (!this.base.getActive()) {
+        if (!this.base.getActive() || !this.base.isUsedBy(this.guiData.getPlayer())) {
             ejectCoins = false;
             return;
         }
@@ -458,7 +462,7 @@ public class MTEVendingMachineGui extends MTEMultiBlockBaseGui<MTEVendingMachine
         if (this.guiData.isClient()) {
             return;
         }
-        if (!this.base.getActive()) {
+        if (!this.base.getActive() || !this.base.isUsedBy(this.guiData.getPlayer())) {
             ejectItems = false;
             return;
         }
@@ -632,7 +636,9 @@ public class MTEVendingMachineGui extends MTEMultiBlockBaseGui<MTEVendingMachine
             .invisible()
             .playClickSound(false)
             .syncHandler(new InteractionSyncHandler().setOnMousePressed((mousePressed -> {
-                if (mousePressed.mouseButton == 0 && mousePressed.shift) {
+                if (
+                    mousePressed.mouseButton == 0 && mousePressed.shift && this.base.isUsedBy(this.guiData.getPlayer())
+                ) {
                     base.fillPlayerInventoryWithDispensedItems();
                 }
             })));
