@@ -22,8 +22,6 @@ public class NetTradeDbSync {
     private static final ResourceLocation ID_NAME = new ResourceLocation("vendingmachine:tradedb_sync");
 
     public static void registerHandler() {
-        PacketTypeRegistry.INSTANCE.registerServerHandler(ID_NAME, NetTradeDbSync::onServer);
-
         if (VendingMachine.proxy.isClient()) {
             PacketTypeRegistry.INSTANCE.registerClientHandler(ID_NAME, NetTradeDbSync::onClient);
         }
@@ -42,18 +40,6 @@ public class NetTradeDbSync {
                 PacketSender.INSTANCE.sendToPlayers(new UnserializedPacket(ID_NAME, payload), player);
             }
         });
-    }
-
-    // request trade db sync
-    @SideOnly(Side.CLIENT)
-    public static void sendRequest(boolean merge) {
-        NBTTagCompound payload = new NBTTagCompound();
-        payload.setBoolean("merge", merge);
-        PacketSender.INSTANCE.sendToServer(new UnserializedPacket(ID_NAME, payload));
-    }
-
-    public static void onServer(NBTTagCompound tag, EntityPlayerMP player) {
-        sendDatabase(player, tag.getBoolean("merge"));
     }
 
     @SideOnly(Side.CLIENT)
