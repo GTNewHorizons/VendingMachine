@@ -17,6 +17,7 @@ import com.cubefury.vendingmachine.VendingMachine;
 import com.cubefury.vendingmachine.blocks.MTEVendingMachine;
 import com.cubefury.vendingmachine.events.MarkDirtyDbEvent;
 import com.cubefury.vendingmachine.events.MarkDirtyNamesEvent;
+import com.cubefury.vendingmachine.network.PacketAssembly;
 import com.cubefury.vendingmachine.network.handlers.NetBulkSync;
 import com.cubefury.vendingmachine.network.handlers.NetTradeDbSync;
 import com.cubefury.vendingmachine.storage.NameCache;
@@ -65,7 +66,7 @@ public class EventHandler {
         ) {
             NameCache.INSTANCE.updateName(mpPlayer);
         } else {
-            NetBulkSync.sendReset(mpPlayer, true, true);
+            NetBulkSync.sendSync(mpPlayer);
         }
 
         UUID uuid = NameCache.INSTANCE.getUUIDFromPlayer(mpPlayer);
@@ -80,11 +81,17 @@ public class EventHandler {
     }
 
     @SubscribeEvent
+    public void clearPackets(PlayerEvent.PlayerLoggedOutEvent event) {
+        PacketAssembly.INSTANCE.clearBuffer(NameCache.INSTANCE.getUUIDFromPlayer(event.player));
+    }
+
+    @SubscribeEvent
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         terminateVendingSession(event.player);
     }
 
-    @SubscribeEvent
+    // Lowest priority so it doesn't run if another mod saves the player
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerDeath(LivingDeathEvent event) {
         if (event.entityLiving instanceof EntityPlayer player) {
             terminateVendingSession(player);

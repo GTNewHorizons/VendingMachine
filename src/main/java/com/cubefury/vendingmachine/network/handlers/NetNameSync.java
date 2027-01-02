@@ -10,9 +10,7 @@ import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.StringUtils;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.Constants;
 
@@ -33,38 +31,9 @@ public class NetNameSync {
     private static final ResourceLocation ID_NAME = new ResourceLocation("vendingmachine:name_sync");
 
     public static void registerHandler() {
-        PacketTypeRegistry.INSTANCE.registerServerHandler(ID_NAME, NetNameSync::onServer);
-
         if (VendingMachine.proxy.isClient()) {
             PacketTypeRegistry.INSTANCE.registerClientHandler(ID_NAME, NetNameSync::onClient);
         }
-    }
-
-    // request for either uuids or names from server
-    @SideOnly(Side.CLIENT)
-    public static void sendRequest(@Nullable UUID[] uuids, @Nullable String[] names) {
-        NBTTagCompound payload = new NBTTagCompound();
-        if (uuids != null) {
-            NBTTagList uList = new NBTTagList();
-            for (UUID id : uuids) {
-                if (id == null) {
-                    continue;
-                }
-                uList.appendTag(new NBTTagString(id.toString()));
-            }
-            payload.setTag("uuids", uList);
-        }
-        if (names != null) {
-            NBTTagList nList = new NBTTagList();
-            for (String s : names) {
-                if (StringUtils.isNullOrEmpty(s)) {
-                    continue;
-                }
-                nList.appendTag(new NBTTagString(s));
-            }
-            payload.setTag("names", nList);
-        }
-        PacketSender.INSTANCE.sendToServer(new UnserializedPacket(ID_NAME, payload));
     }
 
     public static void sendNames(@Nullable EntityPlayerMP[] players, @Nullable UUID[] uuids, @Nullable String[] names) {
@@ -90,29 +59,6 @@ public class NetNameSync {
         } else {
             PacketSender.INSTANCE.sendToPlayers(new UnserializedPacket(ID_NAME, payload), players);
         }
-    }
-
-    private static void onServer(NBTTagCompound tag, EntityPlayerMP player) {
-        UUID[] uuids = null;
-        String[] names = null;
-
-        if (tag.hasKey("uuids", Constants.NBT.TAG_LIST)) {
-            NBTTagList uList = tag.getTagList("uuids", Constants.NBT.TAG_STRING);
-            uuids = new UUID[uList.tagCount()];
-            for (int i = 0; i < uuids.length; i++) {
-                try {
-                    uuids[i] = UUID.fromString(uList.getStringTagAt(i));
-                } catch (Exception ignored) {}
-            }
-        }
-        if (tag.hasKey("names", Constants.NBT.TAG_LIST)) {
-            NBTTagList uList = tag.getTagList("names", Constants.NBT.TAG_STRING);
-            names = new String[uList.tagCount()];
-            for (int i = 0; i < names.length; i++) {
-                names[i] = uList.getStringTagAt(i);
-            }
-        }
-        sendNames(new EntityPlayerMP[] { player }, uuids, names);
     }
 
     @SideOnly(Side.CLIENT)

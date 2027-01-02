@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.util.Constants;
 
 import com.cubefury.vendingmachine.VendingMachine;
 import com.cubefury.vendingmachine.storage.NameCache;
@@ -58,7 +59,7 @@ public class SerializedPacket implements IMessage {
 
             if (message == null) {
                 return null;
-            } else if (!message.hasKey("ID")) {
+            } else if (!message.hasKey("ID", Constants.NBT.TAG_STRING)) {
                 VendingMachine.LOG.warn("Recieved a packet server side without an ID");
                 return null;
             }
@@ -93,7 +94,7 @@ public class SerializedPacket implements IMessage {
 
             if (message == null) {
                 return null;
-            } else if (!message.hasKey("ID")) {
+            } else if (!message.hasKey("ID", Constants.NBT.TAG_STRING)) {
                 VendingMachine.LOG.warn("Received a packet on server-side without an ID");
                 return null;
             }
